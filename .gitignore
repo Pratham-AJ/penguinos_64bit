@@ -1,0 +1,8 @@
+*.o
+*.elf
+*.iso
+*.bin
+*.log
+build/
+temp/
+iso/

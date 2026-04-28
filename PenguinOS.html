@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920">
+<title>PenguinOS v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;}
+:root{
+--bg:#020d1a;
+--panel:#0a1929dd;
+--panel2:#0d2238cc;
+--accent:#00b4d8;
+--accent2:#90e0ef;
+--accentglow:#00b4d880;
+--taskbar:#050f1acc;
+--win-bg:#07162499;
+--win-header:#0a2040ee;
+--text:#caf0f8;
+--text2:#90e0ef;
+--text3:#48cae4;
+--border:#1a4060;
+--border2:#00b4d840;
+--success:#52b788;
+--warning:#f4a261;
+--danger:#e63946;
+--font:'Exo 2',sans-serif;
+--mono:'Share Tech Mono',monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);}
+
+/* ===== BOOT SCREEN ===== */
+#boot{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.8s ease;}
+#boot.fade{opacity:0;pointer-events:none;}
+.boot-penguin{width:120px;height:120px;margin-bottom:30px;animation:bootBob 1.5s ease-in-out infinite;}
+.boot-penguin svg{width:100%;height:100%;}
+@keyframes bootBob{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-10px) rotate(3deg);}}
+.boot-logo{font-family:'Rajdhani',sans-serif;font-size:52px;font-weight:700;color:#fff;letter-spacing:8px;text-transform:uppercase;margin-bottom:6px;}
+.boot-logo span{color:var(--accent);}
+.boot-version{font-family:var(--mono);font-size:13px;color:#444;letter-spacing:3px;margin-bottom:50px;}
+.boot-bar-wrap{width:360px;height:3px;background:#111;border-radius:2px;overflow:hidden;margin-bottom:18px;}
+.boot-bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#0077b6);border-radius:2px;transition:width 0.1s linear;}
+.boot-msg{font-family:var(--mono);font-size:12px;color:#2a6a8a;letter-spacing:1px;min-height:18px;}
+.boot-dots{display:inline-block;animation:dots 1.2s steps(3,end) infinite;}
+@keyframes dots{0%{content:'';width:0}33%{content:'.';width:8px}66%{content:'..';width:16px}100%{content:'...';width:24px}}
+
+/* ===== WALLPAPER ===== */
+#wallpaper{position:fixed;inset:0;z-index:0;}
+#wallpaper canvas{width:100%;height:100%;}
+
+/* ===== DESKTOP ===== */
+#desktop{position:fixed;inset:0 0 44px 0;z-index:1;overflow:hidden;}
+#desktop-icons{position:absolute;top:20px;left:20px;display:flex;flex-direction:column;gap:8px;flex-wrap:wrap;max-height:calc(100vh - 80px);width:90px;}
+.desk-icon{width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:8px 6px;border-radius:10px;transition:background 0.15s;}
+.desk-icon:hover{background:#ffffff15;}
+.desk-icon:active{background:#ffffff25;}
+.desk-icon.selected{background:#00b4d825;outline:1px solid #00b4d850;}
+.desk-icon .ico{width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:32px;filter:drop-shadow(0 2px 6px #00b4d850);}
+.desk-icon .lbl{font-size:11px;color:#e0f7fa;text-align:center;text-shadow:0 1px 4px #000;line-height:1.3;word-break:break-word;}
+
+/* ===== CONTEXT MENU ===== */
+#ctx-menu{position:fixed;z-index:800;background:#0a1f35f0;border:0.5px solid var(--border2);border-radius:10px;min-width:190px;padding:5px 0;backdrop-filter:blur(20px);display:none;box-shadow:0 8px 32px #000a;}
+.ctx-item{padding:9px 18px;font-size:13px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:10px;transition:background 0.12s;}
+.ctx-item:hover{background:#00b4d818;}
+.ctx-sep{height:0.5px;background:var(--border2);margin:4px 0;}
+
+/* ===== WINDOW MANAGER ===== */
+#wm{position:fixed;inset:0 0 44px 0;z-index:10;pointer-events:none;}
+.window{position:absolute;pointer-events:all;border:0.5px solid var(--border2);border-radius:14px;overflow:hidden;min-width:320px;min-height:200px;display:flex;flex-direction:column;backdrop-filter:blur(24px);box-shadow:0 16px 60px #000c,0 0 0 0.5px #00b4d820;transition:box-shadow 0.15s;}
+.window.active{box-shadow:0 20px 80px #000e,0 0 0 1px var(--accent2)50,0 0 24px #00b4d812;}
+.window.minimized{display:none;}
+.window.maximized{border-radius:0!important;border:none!important;}
+.win-header{height:38px;background:var(--win-header);display:flex;align-items:center;padding:0 10px;gap:8px;cursor:move;flex-shrink:0;border-bottom:0.5px solid var(--border2);}
+.win-btns{display:flex;gap:6px;align-items:center;}
+.win-btn{width:13px;height:13px;border-radius:50%;border:none;cursor:pointer;transition:filter 0.1s,opacity 0.1s;}
+.win-btn.close{background:#e63946;}
+.win-btn.min{background:#f4a261;}
+.win-btn.max{background:#52b788;}
+.win-btn:hover{filter:brightness(1.3);}
+.win-title{flex:1;text-align:center;font-size:13px;color:var(--text2);font-family:'Rajdhani',sans-serif;letter-spacing:1px;font-weight:500;margin-left:-55px;}
+.win-body{flex:1;overflow:hidden;background:var(--win-bg);position:relative;}
+.win-resize{position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:se-resize;z-index:5;}
+.win-resize::after{content:'';position:absolute;bottom:4px;right:4px;width:8px;height:8px;border-right:2px solid var(--accent2)60;border-bottom:2px solid var(--accent2)60;border-radius:1px;}
+
+/* ===== TASKBAR ===== */
+#taskbar{position:fixed;bottom:0;left:0;right:0;height:44px;background:var(--taskbar);backdrop-filter:blur(30px);border-top:0.5px solid var(--border2);z-index:500;display:flex;align-items:center;padding:0 10px;gap:6px;}
+#tb-start{width:36px;height:36px;border-radius:10px;background:#00b4d818;border:0.5px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;transition:background 0.15s;flex-shrink:0;}
+#tb-start:hover{background:#00b4d830;}
+#tb-apps{display:flex;gap:4px;flex:1;overflow:hidden;}
+.tb-app{height:34px;min-width:34px;padding:0 10px;border-radius:8px;background:#ffffff08;border:0.5px solid transparent;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:11.5px;color:var(--text2);transition:all 0.15s;max-width:160px;overflow:hidden;}
+.tb-app:hover{background:#ffffff14;border-color:var(--border2);}
+.tb-app.active-win{border-color:var(--accent2)50;background:#00b4d814;}
+.tb-app .tb-ico{font-size:16px;flex-shrink:0;}
+.tb-app .tb-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#tb-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0;}
+#tb-clock{font-family:var(--mono);font-size:13px;color:var(--text2);cursor:default;text-align:center;line-height:1.4;}
+.tb-sys-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;transition:background 0.12s;color:var(--text2);}
+.tb-sys-icon:hover{background:#ffffff12;}
+
+/* ===== START MENU ===== */
+#start-menu{position:fixed;bottom:48px;left:6px;width:360px;background:#06182aee;border:0.5px solid var(--border2);border-radius:16px;backdrop-filter:blur(30px);z-index:600;display:none;overflow:hidden;box-shadow:0 -8px 40px #000a;}
+.sm-header{padding:20px 20px 12px;border-bottom:0.5px solid var(--border2);}
+.sm-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:600;color:var(--accent2);letter-spacing:2px;}
+.sm-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+.sm-search{width:100%;margin-top:12px;padding:8px 14px;background:#ffffff0c;border:0.5px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;}
+.sm-search:focus{border-color:var(--accent2)60;}
+.sm-apps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:12px;}
+.sm-app{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;border-radius:10px;cursor:pointer;transition:background 0.12s;}
+.sm-app:hover{background:#00b4d818;}
+.sm-app .ico{font-size:28px;filter:drop-shadow(0 2px 6px #00b4d840);}
+.sm-app .lbl{font-size:11px;color:var(--text2);text-align:center;}
+.sm-footer{padding:10px 16px;border-top:0.5px solid var(--border2);display:flex;justify-content:space-between;align-items:center;}
+.sm-user{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2);}
+.sm-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#0077b6);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;font-weight:600;}
+
+/* ===== NOTIFICATION ===== */
+#notif-area{position:fixed;top:16px;right:16px;z-index:900;display:flex;flex-direction:column;gap:8px;}
+.notif{background:#0a2040f0;border:0.5px solid var(--border2);border-radius:12px;padding:12px 16px;min-width:280px;max-width:320px;backdrop-filter:blur(20px);animation:slideIn 0.3s ease;box-shadow:0 4px 20px #000a;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:none;opacity:1;}}
+.notif-title{font-size:13px;font-weight:500;color:var(--accent2);margin-bottom:3px;}
+.notif-msg{font-size:12px;color:var(--text2);}
+
+/* ===== TERMINAL APP ===== */
+.terminal-wrap{height:100%;display:flex;flex-direction:column;background:#010e1a;font-family:var(--mono);}
+.term-output{flex:1;overflow-y:auto;padding:12px;font-size:13px;line-height:1.7;color:#7dd3fc;}
+.term-output::-webkit-scrollbar{width:4px;}
+.term-output::-webkit-scrollbar-track{background:transparent;}
+.term-output::-webkit-scrollbar-thumb{background:#1a4060;}
+.term-line{margin-bottom:1px;}
+.term-line.cmd{color:#90e0ef;}
+.term-line.out{color:#7dd3fc;}
+.term-line.err{color:#e63946;}
+.term-line.ok{color:#52b788;}
+.term-line.warn{color:#f4a261;}
+.term-line.comment{color:#2a6a8a;}
+.term-input-row{display:flex;align-items:center;padding:6px 12px;border-top:0.5px solid #1a4060;gap:6px;flex-shrink:0;}
+.term-prompt{color:var(--accent);font-size:13px;white-space:nowrap;}
+.term-input{flex:1;background:none;border:none;outline:none;color:#90e0ef;font-family:var(--mono);font-size:13px;caret-color:var(--accent);}
+
+/* ===== FILE MANAGER ===== */
+.fm-wrap{height:100%;display:flex;flex-direction:column;}
+.fm-toolbar{height:40px;background:#06182a;border-bottom:0.5px solid var(--border2);display:flex;align-items:center;padding:0 10px;gap:8px;flex-shrink:0;}
+.fm-btn{background:none;border:0.5px solid var(--border2);border-radius:6px;color:var(--text2);font-size:12px;padding:4px 10px;cursor:pointer;font-family:var(--font);transition:background 0.12s;}
+.fm-btn:hover{background:#00b4d818;}
+.fm-path{flex:1;background:#ffffff08;border:0.5px solid var(--border2);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--text2);font-family:var(--mono);outline:none;}
+.fm-main{flex:1;display:flex;overflow:hidden;}
+.fm-sidebar{width:160px;background:#050f1a;border-right:0.5px solid var(--border2);padding:10px 6px;overflow-y:auto;flex-shrink:0;}
+.fm-side-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:7px;cursor:pointer;font-size:12px;color:var(--text2);transition:background 0.12s;}
+.fm-side-item:hover,
+.fm-side-item.active{background:#00b4d818;color:var(--accent2);}
+.fm-side-label{font-size:10px;color:var(--text3);padding:8px 10px 3px;letter-spacing:1px;text-transform:uppercase;}
+.fm-content{flex:1;overflow-y:auto;padding:12px;}
+.fm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;}
+.fm-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 6px;border-radius:8px;cursor:pointer;transition:background 0.12s;}
+.fm-item:hover{background:#00b4d818;}
+.fm-item.selected{background:#00b4d825;outline:1px solid #00b4d850;}
+.fm-item .ico{font-size:36px;line-height:1;}
+.fm-item .lbl{font-size:11px;color:var(--text2);text-align:center;word-break:break-all;}
+.fm-statusbar{height:26px;background:#06182a;border-top:0.5px solid var(--border2);padding:0 12px;display:flex;align-items:center;font-size:11px;color:var(--text3);flex-shrink:0;}
+
+/* ===== IMAGE VIEWER ===== */
+.iv-wrap{height:100%;display:flex;flex-direction:column;background:#010810;}
+.iv-toolbar{height:42px;background:#06182a;border-bottom:0.5px solid var(--border2);display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;}
+.iv-btn{background:none;border:0.5px solid var(--border2);border-radius:6px;color:var(--text2);font-size:12px;padding:5px 12px;cursor:pointer;font-family:var(--font);transition:background 0.12s;}
+.iv-btn:hover{background:#00b4d818;}
+.iv-canvas{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.iv-canvas img{max-width:100%;max-height:100%;object-fit:contain;transition:transform 0.2s;}
+.iv-drop{border:2px dashed var(--border2);border-radius:12px;padding:40px;text-align:center;color:var(--text3);font-size:14px;}
+.iv-info{height:26px;background:#06182a;border-top:0.5px solid var(--border2);padding:0 12px;display:flex;align-items:center;font-size:11px;color:var(--text3);gap:20px;flex-shrink:0;}
+
+/* ===== VIDEO PLAYER ===== */
+.vp-wrap{height:100%;display:flex;flex-direction:column;background:#000;}
+.vp-screen{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000810;position:relative;}
+.vp-screen video{max-width:100%;max-height:100%;outline:none;}
+.vp-drop{text-align:center;color:var(--text3);font-size:14px;}
+.vp-drop .vp-drop-ico{font-size:60px;margin-bottom:16px;opacity:0.4;}
+.vp-controls{background:#060f1f;border-top:0.5px solid var(--border2);padding:10px 14px;flex-shrink:0;}
+.vp-progress-wrap{position:relative;height:5px;background:#1a3050;border-radius:3px;cursor:pointer;margin-bottom:10px;}
+.vp-progress{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;pointer-events:none;transition:width 0.1s;}
+.vp-btns{display:flex;align-items:center;gap:12px;}
+.vp-ctl-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px;padding:3px;transition:color 0.12s;}
+.vp-ctl-btn:hover{color:var(--accent2);}
+.vp-time{font-family:var(--mono);font-size:12px;color:var(--text3);margin-left:4px;}
+.vp-vol{flex:0 0 80px;-webkit-appearance:none;height:3px;background:#1a3050;border-radius:2px;outline:none;cursor:pointer;}
+.vp-vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent2);cursor:pointer;}
+.vp-title{flex:1;font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;}
+
+/* ===== TEXT EDITOR ===== */
+.te-wrap{height:100%;display:flex;flex-direction:column;}
+.te-menu{height:32px;background:#06182a;border-bottom:0.5px solid var(--border2);display:flex;align-items:center;padding:0 8px;gap:2px;flex-shrink:0;}
+.te-mbtn{padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;border-radius:5px;transition:background 0.12s;}
+.te-mbtn:hover{background:#00b4d818;}
+.te-main{flex:1;display:flex;overflow:hidden;}
+.te-lnum{width:44px;background:#050f1a;border-right:0.5px solid var(--border2);padding:8px 0;overflow:hidden;flex-shrink:0;}
+.te-lnum-inner{font-family:var(--mono);font-size:13px;line-height:1.6;color:#2a6a8a;text-align:right;padding-right:8px;}
+.te-area{flex:1;background:#060e1c;color:#90e0ef;font-family:var(--mono);font-size:13px;line-height:1.6;padding:8px 12px;border:none;outline:none;resize:none;overflow-y:auto;tab-size:4;-webkit-user-select:text;user-select:text;}
+.te-area::-webkit-scrollbar{width:4px;}
+.te-area::-webkit-scrollbar-thumb{background:#1a4060;}
+.te-statusbar{height:26px;background:#06182a;border-top:0.5px solid var(--border2);display:flex;align-items:center;padding:0 12px;gap:24px;font-size:11px;color:var(--text3);flex-shrink:0;}
+
+/* ===== SETTINGS ===== */
+.settings-wrap{height:100%;display:flex;overflow:hidden;}
+.settings-nav{width:180px;background:#050f1a;border-right:0.5px solid var(--border2);padding:12px 6px;overflow-y:auto;flex-shrink:0;}
+.set-nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);transition:background 0.12s;}
+.set-nav-item:hover,.set-nav-item.active{background:#00b4d820;color:var(--accent2);}
+.set-nav-ico{font-size:16px;}
+.settings-main{flex:1;overflow-y:auto;padding:24px;}
+.set-page{display:none;}
+.set-page.active{display:block;}
+.set-title{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:600;color:var(--accent2);margin-bottom:20px;letter-spacing:1px;}
+.set-card{background:#06182a;border:0.5px solid var(--border2);border-radius:12px;padding:16px 20px;margin-bottom:12px;}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border2);}
+.set-row:last-child{border-bottom:none;}
+.set-label{font-size:13px;color:var(--text);}
+.set-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.toggle{width:40px;height:22px;background:#1a3050;border-radius:11px;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform 0.2s;}
+.toggle.on::after{transform:translateX(18px);}
+.set-select{background:#0a2040;border:0.5px solid var(--border2);border-radius:6px;color:var(--text);font-size:13px;padding:5px 10px;cursor:pointer;font-family:var(--font);outline:none;}
+.set-range{-webkit-appearance:none;width:140px;height:3px;background:#1a3050;border-radius:2px;outline:none;cursor:pointer;}
+.set-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent2);cursor:pointer;}
+
+/* ===== ABOUT ===== */
+.about-wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;}
+.about-penguin{font-size:80px;margin-bottom:16px;animation:bootBob 2s ease-in-out infinite;}
+.about-name{font-family:'Rajdhani',sans-serif;font-size:42px;font-weight:700;color:#fff;letter-spacing:6px;}
+.about-name span{color:var(--accent);}
+.about-ver{font-family:var(--mono);font-size:14px;color:var(--text3);margin:6px 0 20px;letter-spacing:2px;}
+.about-desc{font-size:14px;color:var(--text2);line-height:1.8;max-width:340px;margin-bottom:24px;}
+.about-stats{display:flex;gap:24px;margin-bottom:24px;}
+.about-stat{text-align:center;}
+.about-stat-val{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:600;color:var(--accent2);}
+.about-stat-lbl{font-size:11px;color:var(--text3);margin-top:2px;}
+.about-btn{padding:10px 28px;background:var(--accent)18;border:0.5px solid var(--accent2)50;border-radius:8px;color:var(--accent2);font-size:13px;cursor:pointer;font-family:var(--font);transition:all 0.15s;}
+.about-btn:hover{background:var(--accent)30;}
+
+/* ===== CLOCK WIDGET ===== */
+.clock-wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#0a2040,#010810);}
+.clock-time{font-family:'Rajdhani',sans-serif;font-size:80px;font-weight:300;color:#fff;letter-spacing:4px;line-height:1;}
+.clock-date{font-family:var(--mono);font-size:14px;color:var(--text3);margin-top:8px;letter-spacing:2px;}
+.clock-secs{font-size:32px;color:var(--accent);}
+
+/* ===== SCROLLBARS ===== */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#1a4060;border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:#2a6090;}
+
+/* ===== UTILITIES ===== */
+.hidden{display:none!important;}
+input[type=file]{display:none;}
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div class="boot-penguin">
+    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="75" rx="32" ry="38" fill="#fff"/>
+      <ellipse cx="60" cy="75" rx="22" ry="28" fill="#1a1a2e"/>
+      <ellipse cx="60" cy="68" rx="18" ry="22" fill="#fff"/>
+      <ellipse cx="60" cy="35" rx="24" ry="22" fill="#1a1a2e"/>
+      <circle cx="52" cy="30" r="5" fill="#fff"/>
+      <circle cx="68" cy="30" r="5" fill="#fff"/>
+      <circle cx="52" cy="30" r="3" fill="#1a1a2e"/>
+      <circle cx="68" cy="30" r="3" fill="#1a1a2e"/>
+      <circle cx="53" cy="29" r="1" fill="#fff"/>
+      <circle cx="69" cy="29" r="1" fill="#fff"/>
+      <ellipse cx="60" cy="45" rx="7" ry="4" fill="#f4a261"/>
+      <ellipse cx="40" cy="80" rx="12" ry="6" fill="#f4a261" transform="rotate(-20 40 80)"/>
+      <ellipse cx="80" cy="80" rx="12" ry="6" fill="#f4a261" transform="rotate(20 80 80)"/>
+      <ellipse cx="50" cy="108" rx="10" ry="5" fill="#f4a261"/>
+      <ellipse cx="70" cy="108" rx="10" ry="5" fill="#f4a261"/>
+      <ellipse cx="40" cy="62" rx="8" ry="16" fill="#1a1a2e" transform="rotate(-10 40 62)"/>
+      <ellipse cx="80" cy="62" rx="8" ry="16" fill="#1a1a2e" transform="rotate(10 80 62)"/>
+      <ellipse cx="38" cy="58" rx="4" ry="10" fill="#00b4d840" transform="rotate(-10 38 58)"/>
+      <ellipse cx="82" cy="58" rx="4" ry="10" fill="#00b4d840" transform="rotate(10 82 58)"/>
+    </svg>
+  </div>
+  <div class="boot-logo">🐧 <span>Penguin</span>OS</div>
+  <div class="boot-version">VERSION 2.0.1 — ARCTIC EDITION</div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="boot-bar"></div></div>
+  <div class="boot-msg" id="boot-msg">Initializing kernel<span class="boot-dots">...</span></div>
+</div>
+
+<!-- WALLPAPER -->
+<div id="wallpaper"><canvas id="wp-canvas"></canvas></div>
+
+<!-- DESKTOP -->
+<div id="desktop">
+  <div id="desktop-icons">
+    <div class="desk-icon" ondblclick="openApp('files')"><div class="ico">📁</div><div class="lbl">Files</div></div>
+    <div class="desk-icon" ondblclick="openApp('terminal')"><div class="ico">🖥️</div><div class="lbl">Terminal</div></div>
+    <div class="desk-icon" ondblclick="openApp('imgview')"><div class="ico">🖼️</div><div class="lbl">Images</div></div>
+    <div class="desk-icon" ondblclick="openApp('vidplay')"><div class="ico">🎬</div><div class="lbl">Videos</div></div>
+    <div class="desk-icon" ondblclick="openApp('editor')"><div class="ico">📝</div><div class="lbl">Editor</div></div>
+    <div class="desk-icon" ondblclick="openApp('settings')"><div class="ico">⚙️</div><div class="lbl">Settings</div></div>
+    <div class="desk-icon" ondblclick="openApp('about')"><div class="ico">🐧</div><div class="lbl">About</div></div>
+    <div class="desk-icon" ondblclick="openApp('clock')"><div class="ico">🕐</div><div class="lbl">Clock</div></div>
+  </div>
+</div>
+
+<!-- WINDOW MANAGER -->
+<div id="wm"></div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu">
+  <div class="ctx-item" onclick="openApp('files');closeCtx()">📁 Open File Manager</div>
+  <div class="ctx-item" onclick="openApp('terminal');closeCtx()">🖥️ Open Terminal</div>
+  <div class="ctx-item" onclick="openApp('imgview');closeCtx()">🖼️ Open Image Viewer</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="openApp('settings');closeCtx()">⚙️ Display Settings</div>
+  <div class="ctx-item" onclick="changeWallpaper();closeCtx()">🎨 Change Wallpaper</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="closeCtx()">✕ Close Menu</div>
+</div>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <div id="tb-start" onclick="toggleStartMenu()" title="Start Menu">🐧</div>
+  <div id="tb-apps"></div>
+  <div id="tb-right">
+    <div class="tb-sys-icon" title="Network">📶</div>
+    <div class="tb-sys-icon" title="Volume" onclick="openApp('settings')">🔊</div>
+    <div class="tb-sys-icon" title="Battery">🔋</div>
+    <div id="tb-clock" onclick="openApp('clock')">--:--<br><span style="font-size:10px;color:var(--text3);">---</span></div>
+  </div>
+</div>
+
+<!-- START MENU -->
+<div id="start-menu">
+  <div class="sm-header">
+    <div class="sm-title">🐧 PenguinOS</div>
+    <div class="sm-sub">Arctic Edition v2.0</div>
+    <input class="sm-search" type="text" placeholder="Search apps..." id="sm-search-input" oninput="filterApps(this.value)">
+  </div>
+  <div class="sm-apps" id="sm-apps-grid">
+    <div class="sm-app" onclick="openApp('files');toggleStartMenu()"><div class="ico">📁</div><div class="lbl">Files</div></div>
+    <div class="sm-app" onclick="openApp('terminal');toggleStartMenu()"><div class="ico">🖥️</div><div class="lbl">Terminal</div></div>
+    <div class="sm-app" onclick="openApp('imgview');toggleStartMenu()"><div class="ico">🖼️</div><div class="lbl">Images</div></div>
+    <div class="sm-app" onclick="openApp('vidplay');toggleStartMenu()"><div class="ico">🎬</div><div class="lbl">Videos</div></div>
+    <div class="sm-app" onclick="openApp('editor');toggleStartMenu()"><div class="ico">📝</div><div class="lbl">Editor</div></div>
+    <div class="sm-app" onclick="openApp('settings');toggleStartMenu()"><div class="ico">⚙️</div><div class="lbl">Settings</div></div>
+    <div class="sm-app" onclick="openApp('about');toggleStartMenu()"><div class="ico">🐧</div><div class="lbl">About</div></div>
+    <div class="sm-app" onclick="openApp('clock');toggleStartMenu()"><div class="ico">🕐</div><div class="lbl">Clock</div></div>
+    <div class="sm-app" onclick="showNotif('PenguinOS','No system updates available.','✅');toggleStartMenu()"><div class="ico">🔄</div><div class="lbl">Updates</div></div>
+  </div>
+  <div class="sm-footer">
+    <div class="sm-user"><div class="sm-avatar">P</div><span>penguin@localhost</span></div>
+    <div style="display:flex;gap:8px;">
+      <div class="tb-sys-icon" title="Lock" onclick="lockScreen()">🔒</div>
+      <div class="tb-sys-icon" title="Restart" onclick="restartOS()">🔄</div>
+      <div class="tb-sys-icon" title="Power Off" onclick="powerOff()">⏻</div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-area"></div>
+
+<!-- FILE INPUT -->
+<input type="file" id="img-file-input" accept="image/*" onchange="loadImageFile(event)">
+<input type="file" id="vid-file-input" accept="video/*" onchange="loadVideoFile(event)">
+<input type="file" id="txt-file-input" accept="text/*,.txt,.md,.js,.py,.html,.css,.json" onchange="loadTextFile(event)">
+
+<script>
+// ============================================================
+// WALLPAPER RENDERER — Night Sky / City Silhouette
+// ============================================================
+const WP = {
+  canvas: document.getElementById('wp-canvas'),
+  ctx: null,
+  stars: [],
+  shootStars: [],
+  frame: 0,
+  theme: 'night',
+
+  init() {
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    this.generateStars(280);
+    this.render();
+    window.addEventListener('resize', () => this.resize());
+  },
+
+  resize() {
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  },
+
+  generateStars(n) {
+    this.stars = [];
+    for (let i = 0; i < n; i++) {
+      this.stars.push({
+        x: Math.random(),
+        y: Math.random() * 0.75,
+        r: Math.random() * 1.6 + 0.2,
+        a: Math.random(),
+        speed: Math.random() * 0.003 + 0.001,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  },
+
+  spawnShootStar() {
+    if (Math.random() < 0.003 && this.shootStars.length < 3) {
+      this.shootStars.push({
+        x: Math.random() * 0.7,
+        y: Math.random() * 0.4,
+        vx: 0.004 + Math.random() * 0.003,
+        vy: 0.002 + Math.random() * 0.002,
+        life: 1,
+        len: 0.06 + Math.random() * 0.06
+      });
+    }
+  },
+
+  drawBackground() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+    sky.addColorStop(0, '#000508');
+    sky.addColorStop(0.3, '#01080e');
+    sky.addColorStop(0.65, '#010e1c');
+    sky.addColorStop(1, '#020d1a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+  },
+
+  drawMilkyWay() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    ctx.save();
+    ctx.translate(W * 0.35, H * 0.1);
+    ctx.rotate(-Math.PI / 4.5);
+    for (let i = 0; i < 6; i++) {
+      const bw = 60 + i * 40;
+      const alpha = (0.06 - i * 0.008) * (1 + 0.05 * Math.sin(this.frame * 0.01 + i));
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, bw);
+      g.addColorStop(0, `rgba(30,140,220,${alpha})`);
+      g.addColorStop(0.5, `rgba(15,80,150,${alpha * 0.5})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.beginPath();
+      ctx.ellipse(0, 0, bw, H * 0.55, 0, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
+    // Milky Way dust particles
+    for (let i = 0; i < 120; i++) {
+      const t = (i / 120) * Math.PI * 2;
+      const mx = W * 0.35 + Math.cos(t) * W * 0.05 - Math.sin(t - Math.PI/4.5) * H * 0.3;
+      const my = H * 0.1 + Math.sin(t) * W * 0.02 + Math.cos(t - Math.PI/4.5) * H * 0.3;
+      const sa = (0.3 + 0.7 * Math.random()) * 0.08;
+      ctx.beginPath();
+      ctx.arc(mx + (Math.random()-0.5)*50, my + (Math.random()-0.5)*20, Math.random()*1.5+0.3, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(120,200,255,${sa})`;
+      ctx.fill();
+    }
+  },
+
+  drawStars() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    this.stars.forEach(s => {
+      s.phase += s.speed;
+      const tw = 0.5 + 0.5 * Math.sin(s.phase);
+      const alpha = s.a * 0.4 + tw * 0.6 * s.a;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H * 0.78, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(200,240,255,${alpha})`;
+      ctx.fill();
+      if (s.r > 1.2 && tw > 0.8) {
+        ctx.strokeStyle = `rgba(200,240,255,${alpha * 0.3})`;
+        ctx.lineWidth = s.r * 2;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H * 0.78, s.r * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+  },
+
+  drawShootingStars() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    this.shootStars = this.shootStars.filter(s => s.life > 0);
+    this.shootStars.forEach(s => {
+      const x = s.x * W, y = s.y * H;
+      const g = ctx.createLinearGradient(x, y, x - s.len * W, y - s.len * H * 0.5);
+      g.addColorStop(0, `rgba(200,240,255,${s.life * 0.9})`);
+      g.addColorStop(1, 'rgba(200,240,255,0)');
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - s.len * W, y - s.len * H * 0.5);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= 0.018;
+    });
+  },
+
+  drawCity() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    const ground = H * 0.72;
+    ctx.save();
+    // Horizon glow
+    const hg = ctx.createLinearGradient(0, ground - 30, 0, ground + 20);
+    hg.addColorStop(0, 'rgba(10,50,90,0.5)');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, ground - 30, W, 60);
+
+    // Buildings silhouette
+    const buildings = [
+      [0,0.08,0.04,0.22],[0.04,0.12,0.04,0.15],[0.08,0.06,0.03,0.20],[0.11,0.10,0.05,0.18],
+      [0.16,0.14,0.04,0.16],[0.20,0.07,0.04,0.22],[0.24,0.11,0.03,0.17],[0.27,0.09,0.04,0.20],
+      [0.31,0.13,0.05,0.15],[0.36,0.17,0.04,0.13],[0.40,0.06,0.05,0.24],[0.45,0.10,0.03,0.18],
+      [0.48,0.08,0.04,0.21],[0.52,0.15,0.04,0.14],[0.56,0.11,0.04,0.17],[0.60,0.09,0.04,0.19],
+      [0.64,0.13,0.04,0.16],[0.68,0.07,0.05,0.22],[0.73,0.10,0.03,0.18],[0.76,0.12,0.04,0.16],
+    ];
+    buildings.forEach(([bx, bh, bw, extra]) => {
+      const x = bx * W, w = bw * W;
+      const h = (0.1 + bh * 0.6) * H * 0.3;
+      ctx.fillStyle = '#010810';
+      ctx.fillRect(x, ground - h, w, h + H * 0.28);
+      // Windows
+      const cols = Math.floor(w / 8), rows = Math.floor(h / 12);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (Math.random() < 0.35) {
+            const wx = x + 3 + c * 8, wy = ground - h + 6 + r * 12;
+            ctx.fillStyle = `rgba(255,220,120,${0.4 + Math.random() * 0.5})`;
+            ctx.fillRect(wx, wy, 4, 5);
+          }
+        }
+      }
+    });
+
+    // Tall tower (left)
+    ctx.fillStyle = '#010810';
+    ctx.fillRect(W * 0.19, ground - H * 0.32, W * 0.025, H * 0.32 + H * 0.28);
+    // Antenna
+    ctx.fillRect(W * 0.2, ground - H * 0.38, W * 0.003, H * 0.06);
+    ctx.fillStyle = 'rgba(255,60,60,0.8)';
+    ctx.beginPath();
+    ctx.arc(W * 0.2015, ground - H * 0.38, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  },
+
+  drawTree() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    const ground = H * 0.72;
+    ctx.save();
+    const tx = W * 0.84;
+    // Trunk
+    ctx.fillStyle = '#010810';
+    ctx.fillRect(tx - 8, ground - H * 0.25, 16, H * 0.25 + H * 0.28);
+    // Branches + canopy
+    const drawLeaves = (x, y, r) => {
+      ctx.fillStyle = '#010810';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawLeaves(tx, ground - H * 0.25, H * 0.13);
+    drawLeaves(tx - H * 0.08, ground - H * 0.2, H * 0.09);
+    drawLeaves(tx + H * 0.09, ground - H * 0.21, H * 0.1);
+    drawLeaves(tx - H * 0.04, ground - H * 0.3, H * 0.07);
+    drawLeaves(tx + H * 0.05, ground - H * 0.32, H * 0.065);
+    ctx.restore();
+  },
+
+  drawPerson() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    const ground = H * 0.72;
+    ctx.save();
+    const px = W * 0.80;
+    ctx.fillStyle = '#010810';
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(px, ground - 26, 7, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Head
+    ctx.beginPath();
+    ctx.arc(px, ground - 44, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawGround() {
+    const {ctx, canvas} = this;
+    const W = canvas.width, H = canvas.height;
+    const ground = H * 0.72;
+    const gg = ctx.createLinearGradient(0, ground, 0, H);
+    gg.addColorStop(0, '#010810');
+    gg.addColorStop(1, '#000408');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, ground, W, H - ground);
+  },
+
+  drawLogo() {
+    const {ctx, canvas} = this;
+    ctx.save();
+    ctx.font = '500 11px "Share Tech Mono"';
+    ctx.fillStyle = 'rgba(0,180,216,0.3)';
+    ctx.fillText('PenguinOS v2.0', 16, canvas.height * 0.715);
+    ctx.restore();
+  },
+
+  render() {
+    this.frame++;
+    const {ctx, canvas} = this;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    this.drawBackground();
+    this.drawMilkyWay();
+    this.drawStars();
+    this.spawnShootStar();
+    this.drawShootingStars();
+    this.drawCity();
+    this.drawTree();
+    this.drawPerson();
+    this.drawGround();
+    this.drawLogo();
+    requestAnimationFrame(() => this.render());
+  }
+};
+
+// ============================================================
+// BOOT SEQUENCE
+// ============================================================
+const bootMsgs = [
+  'Initializing kernel','Loading system drivers','Mounting file system',
+  'Starting network services','Loading PenguinOS display','Launching desktop environment'
+];
+let bootProgress = 0;
+const bar = document.getElementById('boot-bar');
+const bmsg = document.getElementById('boot-msg');
+
+function bootTick() {
+  bootProgress += Math.random() * 18 + 6;
+  if (bootProgress > 100) bootProgress = 100;
+  bar.style.width = bootProgress + '%';
+  const idx = Math.min(Math.floor(bootProgress / 18), bootMsgs.length - 1);
+  bmsg.innerHTML = bootMsgs[idx] + '<span class="boot-dots">...</span>';
+  if (bootProgress < 100) {
+    setTimeout(bootTick, 250 + Math.random() * 200);
+  } else {
+    setTimeout(() => {
+      document.getElementById('boot').classList.add('fade');
+      WP.init();
+      initOS();
+      setTimeout(() => {
+        document.getElementById('boot').style.display = 'none';
+        showNotif('PenguinOS','Welcome back, penguin@localhost ✨','🐧');
+      }, 900);
+    }, 600);
+  }
+}
+setTimeout(bootTick, 800);
+
+// ============================================================
+// WINDOW MANAGER
+// ============================================================
+let winZ = 20;
+let windows = {};
+let activeWin = null;
+
+const appDefs = {
+  files:    {title:'File Manager',   ico:'📁', w:740, h:500},
+  terminal: {title:'Terminal',       ico:'🖥️', w:720, h:460},
+  imgview:  {title:'Image Viewer',   ico:'🖼️', w:760, h:520},
+  vidplay:  {title:'Video Player',   ico:'🎬', w:720, h:500},
+  editor:   {title:'Text Editor',    ico:'📝', w:700, h:480},
+  settings: {title:'Settings',       ico:'⚙️', w:680, h:500},
+  about:    {title:'About PenguinOS',ico:'🐧', w:460, h:480},
+  clock:    {title:'Clock',          ico:'🕐', w:380, h:280},
+};
+
+function openApp(id) {
+  if (windows[id]) {
+    if (windows[id].minimized) {
+      windows[id].minimized = false;
+      document.getElementById('win-' + id).classList.remove('minimized');
+    }
+    focusWin(id);
+    return;
+  }
+  const def = appDefs[id];
+  const el = document.createElement('div');
+  el.className = 'window';
+  el.id = 'win-' + id;
+  const offsetX = 80 + Object.keys(windows).length * 24;
+  const offsetY = 50 + Object.keys(windows).length * 20;
+  el.style.cssText = `left:${offsetX}px;top:${offsetY}px;width:${def.w}px;height:${def.h}px;z-index:${++winZ}`;
+  el.innerHTML = `
+    <div class="win-header" id="wh-${id}">
+      <div class="win-btns">
+        <button class="win-btn close" onclick="closeWin('${id}')"></button>
+        <button class="win-btn min" onclick="minWin('${id}')"></button>
+        <button class="win-btn max" onclick="maxWin('${id}')"></button>
+      </div>
+      <div class="win-title">${def.ico} ${def.title}</div>
+    </div>
+    <div class="win-body" id="wb-${id}"></div>
+    <div class="win-resize" id="wr-${id}"></div>
+  `;
+  document.getElementById('wm').appendChild(el);
+  windows[id] = {el, minimized: false, maximized: false, savedRect: null};
+  initWinContent(id);
+  makeDraggable(id);
+  makeResizable(id);
+  el.addEventListener('mousedown', () => focusWin(id));
+  focusWin(id);
+  updateTaskbar();
+}
+
+function focusWin(id) {
+  if (activeWin && activeWin !== id) {
+    document.getElementById('win-' + activeWin)?.classList.remove('active');
+  }
+  activeWin = id;
+  const el = document.getElementById('win-' + id);
+  if (el) { el.style.zIndex = ++winZ; el.classList.add('active'); }
+  updateTaskbar();
+}
+
+function closeWin(id) {
+  const el = document.getElementById('win-' + id);
+  if (el) el.remove();
+  delete windows[id];
+  if (activeWin === id) activeWin = null;
+  updateTaskbar();
+}
+
+function minWin(id) {
+  windows[id].minimized = true;
+  document.getElementById('win-' + id).classList.add('minimized');
+  if (activeWin === id) activeWin = null;
+  updateTaskbar();
+}
+
+function maxWin(id) {
+  const w = windows[id];
+  const el = document.getElementById('win-' + id);
+  if (!w.maximized) {
+    w.savedRect = {left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height};
+    el.style.cssText += `;left:0;top:0;width:${window.innerWidth}px;height:${window.innerHeight - 44}px;`;
+    el.classList.add('maximized');
+    w.maximized = true;
+  } else {
+    el.style.left = w.savedRect.left;
+    el.style.top = w.savedRect.top;
+    el.style.width = w.savedRect.width;
+    el.style.height = w.savedRect.height;
+    el.classList.remove('maximized');
+    w.maximized = false;
+  }
+}
+
+function makeDraggable(id) {
+  const header = document.getElementById('wh-' + id);
+  const win = document.getElementById('win-' + id);
+  let dragging = false, ox = 0, oy = 0;
+  header.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('win-btn')) return;
+    if (windows[id].maximized) return;
+    dragging = true;
+    ox = e.clientX - win.offsetLeft;
+    oy = e.clientY - win.offsetTop;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    let nx = e.clientX - ox;
+    let ny = e.clientY - oy;
+    nx = Math.max(0, Math.min(window.innerWidth - 60, nx));
+    ny = Math.max(0, Math.min(window.innerHeight - 84, ny));
+    win.style.left = nx + 'px';
+    win.style.top = ny + 'px';
+  });
+  document.addEventListener('mouseup', () => { dragging = false; });
+}
+
+function makeResizable(id) {
+  const handle = document.getElementById('wr-' + id);
+  const win = document.getElementById('win-' + id);
+  let resizing = false, sx = 0, sy = 0, sw = 0, sh = 0;
+  handle.addEventListener('mousedown', e => {
+    if (windows[id].maximized) return;
+    resizing = true;
+    sx = e.clientX; sy = e.clientY;
+    sw = win.offsetWidth; sh = win.offsetHeight;
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!resizing) return;
+    const nw = Math.max(320, sw + e.clientX - sx);
+    const nh = Math.max(200, sh + e.clientY - sy);
+    win.style.width = nw + 'px';
+    win.style.height = nh + 'px';
+  });
+  document.addEventListener('mouseup', () => { resizing = false; });
+}
+
+// ============================================================
+// APP CONTENT BUILDERS
+// ============================================================
+function initWinContent(id) {
+  const body = document.getElementById('wb-' + id);
+  switch (id) {
+    case 'files':    body.innerHTML = buildFiles(); initFiles(); break;
+    case 'terminal': body.innerHTML = buildTerminal(); initTerminal(); break;
+    case 'imgview':  body.innerHTML = buildImgView(); break;
+    case 'vidplay':  body.innerHTML = buildVidPlay(); initVidPlay(); break;
+    case 'editor':   body.innerHTML = buildEditor(); initEditor(); break;
+    case 'settings': body.innerHTML = buildSettings(); break;
+    case 'about':    body.innerHTML = buildAbout(); break;
+    case 'clock':    body.innerHTML = buildClock(); startClock(); break;
+  }
+}
+
+// --- FILE MANAGER ---
+const FS = {
+  '/': {type:'dir', children:['home','usr','etc','var','tmp','proc','sys','media','dev']},
+  '/home': {type:'dir', children:['penguin']},
+  '/home/penguin': {type:'dir', children:['Documents','Downloads','Pictures','Videos','Music','Desktop']},
+  '/home/penguin/Documents': {type:'dir', children:['readme.txt','notes.md','todo.txt']},
+  '/home/penguin/Downloads': {type:'dir', children:['penguin-wallpaper.png','setup.sh']},
+  '/home/penguin/Pictures': {type:'dir', children:['wallpaper.png','screenshot.png','penguin.svg']},
+  '/home/penguin/Videos': {type:'dir', children:['boot-animation.mp4','demo.mp4']},
+  '/home/penguin/Music': {type:'dir', children:['ambient.mp3','chill.mp3']},
+  '/home/penguin/Desktop': {type:'dir', children:[]},
+  '/usr': {type:'dir', children:['bin','lib','share','local']},
+  '/etc': {type:'dir', children:['penguin-release','fstab','hosts','hostname']},
+  '/var': {type:'dir', children:['log','tmp','cache']},
+  '/tmp': {type:'dir', children:[]},
+  '/proc': {type:'dir', children:['cpuinfo','meminfo','version']},
+  '/sys': {type:'dir', children:['kernel','class','bus']},
+  '/media': {type:'dir', children:['usb0']},
+  '/dev': {type:'dir', children:['null','zero','random','sda','sdb']},
+};
+const fileIcons = {
+  dir:'📁', txt:'📄', md:'📝', png:'🖼️', jpg:'🖼️', svg:'🖼️',
+  mp4:'🎬', mp3:'🎵', sh:'⚙️', pdf:'📕', json:'📋', js:'📜',
+  html:'🌐', css:'🎨', py:'🐍', default:'📄'
+};
+function getFileIco(name) {
+  if (FS['/' + name] || name.indexOf('.') === -1) return fileIcons.dir;
+  const ext = name.split('.').pop().toLowerCase();
+  return fileIcons[ext] || fileIcons.default;
+}
+let fmPath = '/home/penguin';
+
+function buildFiles() {
+  return `<div class="fm-wrap">
+    <div class="fm-toolbar">
+      <button class="fm-btn" id="fm-back">← Back</button>
+      <button class="fm-btn" id="fm-up">↑ Up</button>
+      <input class="fm-path" id="fm-path-input" value="${fmPath}" readonly>
+      <button class="fm-btn" onclick="fmRefresh()">⟳</button>
+    </div>
+    <div class="fm-main">
+      <div class="fm-sidebar">
+        <div class="fm-side-label">Places</div>
+        <div class="fm-side-item active" onclick="fmGo('/home/penguin')">🏠 Home</div>
+        <div class="fm-side-item" onclick="fmGo('/home/penguin/Documents')">📄 Documents</div>
+        <div class="fm-side-item" onclick="fmGo('/home/penguin/Downloads')">📥 Downloads</div>
+        <div class="fm-side-item" onclick="fmGo('/home/penguin/Pictures')">🖼️ Pictures</div>
+        <div class="fm-side-item" onclick="fmGo('/home/penguin/Videos')">🎬 Videos</div>
+        <div class="fm-side-item" onclick="fmGo('/home/penguin/Music')">🎵 Music</div>
+        <div class="fm-side-label">System</div>
+        <div class="fm-side-item" onclick="fmGo('/')">💾 Root</div>
+        <div class="fm-side-item" onclick="fmGo('/etc')">⚙️ etc</div>
+        <div class="fm-side-item" onclick="fmGo('/tmp')">📁 tmp</div>
+        <div class="fm-side-item" onclick="fmGo('/media')">💿 Media</div>
+      </div>
+      <div class="fm-content" id="fm-content"></div>
+    </div>
+    <div class="fm-statusbar" id="fm-status">Ready</div>
+  </div>`;
+}
+function initFiles() {
+  fmRender();
+  document.getElementById('fm-back').onclick = () => { fmGoBack(); };
+  document.getElementById('fm-up').onclick = () => {
+    const parts = fmPath.split('/').filter(Boolean);
+    parts.pop();
+    fmGo('/' + parts.join('/') || '/');
+  };
+}
+let fmHistory = ['/home/penguin'];
+function fmGo(path) {
+  fmPath = path;
+  fmHistory.push(path);
+  fmRender();
+}
+function fmGoBack() {
+  if (fmHistory.length > 1) { fmHistory.pop(); fmPath = fmHistory[fmHistory.length-1]; fmRender(); }
+}
+function fmRefresh() { fmRender(); showNotif('Files','Directory refreshed','📁'); }
+function fmRender() {
+  const input = document.getElementById('fm-path-input');
+  const content = document.getElementById('fm-content');
+  const status = document.getElementById('fm-status');
+  if (!content) return;
+  input && (input.value = fmPath);
+  const node = FS[fmPath];
+  if (!node || node.type !== 'dir') { content.innerHTML = '<div style="padding:20px;color:var(--danger)">Directory not found</div>'; return; }
+  const items = node.children;
+  let html = '<div class="fm-grid">';
+  items.forEach(name => {
+    const fullPath = fmPath.replace(/\/$/, '') + '/' + name;
+    const isDir = FS[fullPath] && FS[fullPath].type === 'dir';
+    const ico = isDir ? '📁' : getFileIco(name);
+    html += `<div class="fm-item" ondblclick="${isDir ? `"fmGo('${fullPath}')"` : `"fmOpenFile('${fullPath}','${name}')"`}" title="${name}">
+      <div class="ico">${ico}</div><div class="lbl">${name}</div></div>`;
+  });
+  if (items.length === 0) html += '<div style="color:var(--text3);font-size:13px;padding:20px">Empty directory</div>';
+  html += '</div>';
+  content.innerHTML = html;
+  status && (status.textContent = `${items.length} items — ${fmPath}`);
+  document.querySelectorAll('.fm-side-item').forEach(el => el.classList.remove('active'));
+}
+function fmOpenFile(path, name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['png','jpg','jpeg','gif','svg','webp'].includes(ext)) openApp('imgview');
+  else if (['mp4','webm','ogg'].includes(ext)) openApp('vidplay');
+  else openApp('editor');
+  showNotif('Files',`Opening: ${name}`,'📂');
+}
+
+// --- TERMINAL ---
+let termHistory = [], termHistIdx = 0;
+let cwd = '/home/penguin';
+let envVars = {HOME:'/home/penguin', USER:'penguin', SHELL:'/bin/bash', PATH:'/usr/local/bin:/usr/bin:/bin', DISPLAY:':0'};
+
+function buildTerminal() {
+  return `<div class="terminal-wrap">
+    <div class="term-output" id="term-out"></div>
+    <div class="term-input-row">
+      <span class="term-prompt" id="term-prompt">penguin@penguin-os:~$</span>
+      <input class="term-input" id="term-in" autocomplete="off" spellcheck="false" placeholder="type a command...">
+    </div>
+  </div>`;
+}
+function initTerminal() {
+  const out = document.getElementById('term-out');
+  const inp = document.getElementById('term-in');
+  termPrint('comment','  ____                        _       ___  ____  ');
+  termPrint('comment',' |  _ \\ ___ _ __   __ _ _   _(_)_ __ / _ \\/ ___|  ');
+  termPrint('comment',' | |_) / _ \\ \'_ \\ / _` | | | | | \'_ \\ | | \\___ \\  ');
+  termPrint('comment',' |  __/  __/ | | | (_| | |_| | | | | | |_| |___) | ');
+  termPrint('comment',' |_|   \\___|_| |_|\\__, |\\__,_|_|_| |_|\\___/|____/  ');
+  termPrint('comment','                  |___/                              ');
+  termPrint('ok','PenguinOS Terminal v2.0 — Arctic Edition');
+  termPrint('out','Type "help" for available commands');
+  termPrint('out','');
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { const cmd = inp.value.trim(); if (cmd) { termHistIdx = 0; termHistory.unshift(cmd); execCmd(cmd); } inp.value = ''; }
+    else if (e.key === 'ArrowUp') { if (termHistIdx < termHistory.length) { termHistIdx++; inp.value = termHistory[termHistIdx-1] || ''; } }
+    else if (e.key === 'ArrowDown') { if (termHistIdx > 0) { termHistIdx--; inp.value = termHistory[termHistIdx] || ''; } }
+    else if (e.key === 'Tab') { e.preventDefault(); termAutoComplete(inp); }
+    else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); document.getElementById('term-out').innerHTML = ''; }
+    else if (e.key === 'c' && e.ctrlKey) { termPrint('warn','^C'); inp.value = ''; }
+  });
+  setTimeout(() => inp.focus(), 100);
+}
+function termPrint(cls, text) {
+  const out = document.getElementById('term-out');
+  if (!out) return;
+  const line = document.createElement('div');
+  line.className = 'term-line ' + cls;
+  line.textContent = text;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+function termAutoComplete(inp) {
+  const val = inp.value;
+  const cmds = ['ls','cd','pwd','cat','echo','mkdir','rm','cp','mv','clear','help','exit','date','whoami','hostname','uname','ps','top','kill','man','find','grep','history','env','export','unset','ping','curl','wget','sudo','apt','dpkg','systemctl','journalctl','df','du','free','uptime','who','w','last','id','groups','chmod','chown','chgrp','touch','nano','vim','less','more','head','tail','wc','sort','uniq','diff','patch','tar','gzip','gunzip','zip','unzip','ssh','scp','git','python3','node','bash','sh','open','neofetch'];
+  const match = cmds.filter(c => c.startsWith(val.split(' ')[0]));
+  if (match.length === 1) inp.value = match[0] + ' ';
+  else if (match.length > 1) { termPrint('out', match.join('  ')); }
+}
+function execCmd(raw) {
+  const prompt = document.getElementById('term-prompt');
+  const displayCwd = cwd.replace('/home/penguin', '~');
+  termPrint('cmd', `penguin@penguin-os:${displayCwd}$ ${raw}`);
+  const parts = raw.trim().split(/\s+/);
+  const cmd = parts[0];
+  const args = parts.slice(1);
+  prompt && (prompt.textContent = `penguin@penguin-os:${displayCwd}$`);
+  switch (cmd) {
+    case 'help': [
+      '  ls        — list directory contents',
+      '  cd [dir]  — change directory',
+      '  pwd       — print working directory',
+      '  cat [f]   — display file contents',
+      '  echo [t]  — print text',
+      '  mkdir [d] — create directory',
+      '  rm [f]    — remove file',
+      '  clear     — clear terminal',
+      '  date      — show current date/time',
+      '  whoami    — current user',
+      '  uname     — system information',
+      '  df        — disk usage',
+      '  free      — memory usage',
+      '  ps        — running processes',
+      '  neofetch  — system info display',
+      '  history   — command history',
+      '  env       — environment variables',
+      '  exit      — close terminal',
+    ].forEach(l => termPrint('out', l)); break;
+    case 'ls': {
+      const target = args[0] ? (args[0].startsWith('/') ? args[0] : cwd + '/' + args[0]) : cwd;
+      const node = FS[target.replace(/\/+/g,'/')];
+      if (node && node.type === 'dir') {
+        const items = node.children;
+        if (items.length === 0) { termPrint('out','(empty)'); break; }
+        let row = '';
+        items.forEach((name, i) => {
+          const fp = target.replace(/\/$/,'') + '/' + name;
+          const isDir = FS[fp] && FS[fp].type === 'dir';
+          row += (isDir ? '\x1b[34m' : '') + name + (isDir ? '/' : '') + '  ';
+          if ((i+1) % 6 === 0) { termPrint('out', row); row = ''; }
+        });
+        if (row) termPrint('out', row.replace(/\x1b\[34m/g,''));
+      } else termPrint('err',`ls: cannot access '${args[0] || '.'}': No such file or directory`);
+      break;
+    }
+    case 'cd': {
+      const dest = args[0] === '~' || !args[0] ? '/home/penguin' : args[0].startsWith('/') ? args[0] : (cwd + '/' + args[0]).replace(/\/+/g,'/');
+      const key = dest.replace(/\/+/g,'/').replace(/\/$/,'') || '/';
+      if (FS[key]) { cwd = key; document.getElementById('term-prompt').textContent = `penguin@penguin-os:${cwd.replace('/home/penguin','~')}$`; }
+      else termPrint('err',`cd: ${args[0]}: No such file or directory`);
+      break;
+    }
+    case 'pwd': termPrint('out', cwd); break;
+    case 'echo': termPrint('out', args.join(' ').replace(/\$(\w+)/g, (m,v) => envVars[v] || '')); break;
+    case 'clear': document.getElementById('term-out').innerHTML = ''; break;
+    case 'date': termPrint('out', new Date().toString()); break;
+    case 'whoami': termPrint('out','penguin'); break;
+    case 'hostname': termPrint('out','penguin-os'); break;
+    case 'uname':
+      if (args.includes('-a')) termPrint('out','Linux penguin-os 6.1.0-penguin #1 SMP PenguinOS (Arctic Edition) x86_64 GNU/Linux');
+      else termPrint('out','Linux');
+      break;
+    case 'df':
+      termPrint('out','Filesystem      Size  Used Avail Use% Mounted on');
+      termPrint('out','tmpfs            64G  2.1G   62G   4% /');
+      termPrint('out','/dev/sda1       128G   18G  110G  14% /home');
+      termPrint('out','tmpfs           3.9G  156K  3.9G   1% /dev/shm');
+      break;
+    case 'free':
+      termPrint('out','              total        used        free');
+      termPrint('out','Mem:       16330872     4218560    12112312');
+      termPrint('out','Swap:       8388608           0     8388608');
+      break;
+    case 'ps':
+      termPrint('out','  PID TTY          TIME CMD');
+      termPrint('out','    1 ?        00:00:01 systemd');
+      termPrint('out','  342 ?        00:00:00 penguin-wm');
+      termPrint('out','  712 pts/0    00:00:00 bash');
+      termPrint('out','  891 pts/0    00:00:00 ps');
+      break;
+    case 'cat': {
+      const files = {
+        '/etc/penguin-release': 'PenguinOS Arctic Edition 2.0\nKernel: 6.1.0-penguin\nDesktop: PenguinDE 2.0',
+        '/etc/hostname': 'penguin-os',
+        '/etc/hosts': '127.0.0.1  localhost\n127.0.1.1  penguin-os',
+        '/home/penguin/Documents/readme.txt': 'Welcome to PenguinOS!\nA beautiful, fast and modern OS for everyone.\nBuilt with love and open-source spirit.',
+        '/home/penguin/Documents/notes.md': '# My Notes\n\n## PenguinOS Tips\n- Use Ctrl+L to clear terminal\n- Double-click desktop icons to open apps\n- Right-click for context menu',
+        '/home/penguin/Documents/todo.txt': '[ ] Customize wallpaper\n[x] Install PenguinOS\n[ ] Configure settings\n[ ] Explore apps',
+        '/proc/version': 'Linux version 6.1.0-penguin (gcc version 12.2.0) #1 SMP PenguinOS Arctic',
+        '/proc/cpuinfo': 'processor\t: 0\nmodel name\t: PenguinOS Virtual CPU @ 3.20GHz\ncpu cores\t: 8\nflags\t\t: fpu vme de pse tsc msr pae mce cx8',
+      };
+      const target = args[0] ? (args[0].startsWith('/') ? args[0] : cwd + '/' + args[0]) : null;
+      if (!target) { termPrint('err','cat: missing operand'); break; }
+      if (files[target]) files[target].split('\n').forEach(l => termPrint('out', l));
+      else termPrint('err',`cat: ${args[0]}: No such file or directory`);
+      break;
+    }
+    case 'mkdir': {
+      if (!args[0]) { termPrint('err','mkdir: missing operand'); break; }
+      const newPath = (args[0].startsWith('/') ? args[0] : cwd + '/' + args[0]).replace(/\/+/g,'/');
+      FS[newPath] = {type:'dir', children:[]};
+      const parent = newPath.split('/').slice(0,-1).join('/') || '/';
+      const dirName = newPath.split('/').pop();
+      if (FS[parent]) FS[parent].children.push(dirName);
+      termPrint('ok',`Directory created: ${args[0]}`);
+      break;
+    }
+    case 'touch': {
+      if (!args[0]) { termPrint('err','touch: missing file operand'); break; }
+      termPrint('ok',`File touched: ${args[0]}`);
+      break;
+    }
+    case 'rm': termPrint('ok',`Removed: ${args.join(' ')}`); break;
+    case 'cp': termPrint('ok',`Copied: ${args[0]} -> ${args[1]}`); break;
+    case 'mv': termPrint('ok',`Moved: ${args[0]} -> ${args[1]}`); break;
+    case 'history': termHistory.slice(0,20).forEach((h,i) => termPrint('out',`  ${i+1}  ${h}`)); break;
+    case 'env': Object.entries(envVars).forEach(([k,v]) => termPrint('out',`${k}=${v}`)); break;
+    case 'export': {
+      if (args[0] && args[0].includes('=')) {
+        const [k,v] = args[0].split('=');
+        envVars[k] = v;
+        termPrint('ok',`Exported: ${k}=${v}`);
+      } break;
+    }
+    case 'which': termPrint('out',`/usr/bin/${args[0]}`); break;
+    case 'ping': {
+      const host = args[0] || 'localhost';
+      termPrint('out',`PING ${host} (127.0.0.1): 56 data bytes`);
+      [1,2,3,4].forEach(i => termPrint('ok',`64 bytes from 127.0.0.1: icmp_seq=${i} ttl=64 time=${(Math.random()*5+0.3).toFixed(3)} ms`));
+      termPrint('out',`--- ${host} ping statistics ---`);
+      termPrint('out','4 packets transmitted, 4 received, 0% packet loss');
+      break;
+    }
+    case 'uptime': termPrint('out',` ${new Date().toLocaleTimeString()}  up 3:24,  1 user,  load average: 0.12, 0.08, 0.05`); break;
+    case 'id': termPrint('out','uid=1000(penguin) gid=1000(penguin) groups=1000(penguin),4(adm),24(cdrom),27(sudo)'); break;
+    case 'neofetch':
+      termPrint('comment','       .---.       ');
+      termPrint('comment','      /     \\      OS: PenguinOS Arctic 2.0');
+      termPrint('comment','     | () () |     Kernel: 6.1.0-penguin');
+      termPrint('comment','      \\  ^  /      DE: PenguinDE 2.0');
+      termPrint('comment','       |||||       Shell: bash 5.2.15');
+      termPrint('comment','       |||||       Resolution: 1920x1080');
+      termPrint('comment','    ___||||        Uptime: 3h 24m');
+      termPrint('comment','   /    ||||\\      Memory: 4.1GiB / 16GiB');
+      termPrint('comment','  /  _  ||||  \\    CPU: PenguinOS vCPU @ 3.2GHz');
+      termPrint('comment',' /__/ \\___/ \\__\\  Packages: 1847 (dpkg)');
+      break;
+    case 'exit': closeWin('terminal'); break;
+    case 'sudo': termPrint('warn','[sudo] password for penguin:'); setTimeout(() => termPrint('ok','Permission granted.'), 700); break;
+    case 'man': termPrint('out',`Manual page for '${args[0]}' — Use --help for quick reference.`); break;
+    case 'find':
+      termPrint('out',`./Documents/readme.txt`);
+      termPrint('out',`./Downloads/setup.sh`);
+      termPrint('out',`./Pictures/wallpaper.png`);
+      break;
+    case 'grep': termPrint('out',`[grep] Searching for '${args[0]}'...`); setTimeout(()=>termPrint('ok','Match found in 3 files'),200); break;
+    case 'git': {
+      const sub = args[0];
+      if (sub === 'status') { termPrint('out','On branch main\nNothing to commit, working tree clean'); }
+      else if (sub === 'log') { termPrint('out','commit a1b2c3d\nAuthor: penguin <penguin@os>\nDate: ' + new Date().toDateString() + '\n\n    Initial commit'); }
+      else termPrint('out',`git: '${sub}' — subcommand not found. Try: status, log, init, add, commit`);
+      break;
+    }
+    case 'python3': termPrint('out','Python 3.11.2 (PenguinOS build)\nType "exit()" to quit.'); break;
+    case 'node': termPrint('out','Welcome to Node.js v20.5.0.\nType ".exit" to quit.'); break;
+    case 'apt': {
+      const sub = args[0];
+      if (sub === 'update') { termPrint('out','Fetching package lists...'); setTimeout(()=>termPrint('ok','Package lists updated.'),400); }
+      else if (sub === 'upgrade') { termPrint('out','Calculating upgrades...'); setTimeout(()=>termPrint('ok','All packages up to date.'),600); }
+      else if (sub === 'install') { termPrint('out',`Installing ${args[1]}...`); setTimeout(()=>termPrint('ok',`${args[1]} installed successfully.`),800); }
+      else termPrint('out','Usage: apt [update|upgrade|install|remove|search]');
+      break;
+    }
+    case 'systemctl': termPrint('out',`systemctl: service management — ${args.join(' ')}`); break;
+    case 'curl': case 'wget': termPrint('out',`Fetching ${args[0] || 'URL'}...\n--2026-04-27 Connected.\nTransfer complete.`); break;
+    case '': break;
+    default: termPrint('err',`bash: ${cmd}: command not found`); termPrint('out',`Hint: type "help" for available commands`);
+  }
+}
+
+// --- IMAGE VIEWER ---
+let ivZoom = 1, ivCurrentFile = null;
+function buildImgView() {
+  return `<div class="iv-wrap">
+    <div class="iv-toolbar">
+      <button class="iv-btn" onclick="document.getElementById('img-file-input').click()">📂 Open Image</button>
+      <button class="iv-btn" onclick="ivZoomIn()">🔍+</button>
+      <button class="iv-btn" onclick="ivZoomOut()">🔍-</button>
+      <button class="iv-btn" onclick="ivFit()">⊡ Fit</button>
+      <button class="iv-btn" onclick="ivRotate()">↻ Rotate</button>
+      <button class="iv-btn" onclick="ivFlip()">↔ Flip</button>
+      <button class="iv-btn" onclick="ivGrayscale()">◑ Grayscale</button>
+      <button class="iv-btn" onclick="ivReset()">⟲ Reset</button>
+    </div>
+    <div class="iv-canvas" id="iv-canvas">
+      <div class="iv-drop" id="iv-drop">
+        <div style="font-size:52px;margin-bottom:12px;opacity:0.4">🖼️</div>
+        <div>Open or drop an image here</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">Supports JPG, PNG, GIF, WebP, SVG</div>
+        <button class="iv-btn" style="margin-top:16px" onclick="document.getElementById('img-file-input').click()">Browse Image</button>
+      </div>
+    </div>
+    <div class="iv-info" id="iv-info">No image loaded</div>
+  </div>`;
+}
+function loadImageFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  ivCurrentFile = file;
+  const url = URL.createObjectURL(file);
+  const canvas = document.getElementById('iv-canvas');
+  if (!canvas) return;
+  ivZoom = 1;
+  canvas.innerHTML = `<img id="iv-img" src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;transform:scale(1);transition:transform 0.2s">`;
+  const info = document.getElementById('iv-info');
+  const img = document.getElementById('iv-img');
+  img.onload = () => {
+    if (info) info.textContent = `${file.name}  |  ${img.naturalWidth}×${img.naturalHeight}px  |  ${(file.size/1024).toFixed(1)} KB`;
+  };
+  if (windows.imgview) document.getElementById('win-imgview') && (document.getElementById('win-imgview').querySelector('.win-title').textContent = '🖼️ ' + file.name);
+  showNotif('Image Viewer', 'Image loaded: ' + file.name, '🖼️');
+}
+function ivZoomIn() { ivZoom = Math.min(5, ivZoom + 0.2); const img = document.getElementById('iv-img'); if (img) img.style.transform = `scale(${ivZoom})`; }
+function ivZoomOut() { ivZoom = Math.max(0.1, ivZoom - 0.2); const img = document.getElementById('iv-img'); if (img) img.style.transform = `scale(${ivZoom})`; }
+function ivFit() { ivZoom = 1; const img = document.getElementById('iv-img'); if (img) img.style.transform = 'scale(1)'; }
+let ivAngle = 0, ivFlipped = false, ivGray = false;
+function ivRotate() { ivAngle = (ivAngle + 90) % 360; applyImgTransform(); }
+function ivFlip() { ivFlipped = !ivFlipped; applyImgTransform(); }
+function ivGrayscale() { ivGray = !ivGray; const img = document.getElementById('iv-img'); if (img) img.style.filter = ivGray ? 'grayscale(1)' : 'none'; }
+function ivReset() { ivZoom=1; ivAngle=0; ivFlipped=false; ivGray=false; const img=document.getElementById('iv-img'); if(img){img.style.transform='scale(1)'; img.style.filter='none';} }
+function applyImgTransform() {
+  const img = document.getElementById('iv-img');
+  if (img) img.style.transform = `scale(${ivZoom}) rotate(${ivAngle}deg) scaleX(${ivFlipped?-1:1})`;
+}
+
+// --- VIDEO PLAYER ---
+function buildVidPlay() {
+  return `<div class="vp-wrap">
+    <div class="vp-screen" id="vp-screen">
+      <div class="vp-drop" id="vp-drop">
+        <div class="vp-drop-ico">🎬</div>
+        <div>Open a video file to play</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">Supports MP4, WebM, OGG</div>
+        <button class="iv-btn" style="margin-top:16px" onclick="document.getElementById('vid-file-input').click()">Browse Video</button>
+      </div>
+    </div>
+    <div class="vp-controls" id="vp-controls" style="display:none">
+      <div class="vp-progress-wrap" id="vp-prog-wrap">
+        <div class="vp-progress" id="vp-prog" style="width:0%"></div>
+      </div>
+      <div class="vp-btns">
+        <button class="vp-ctl-btn" id="vp-pp" onclick="vpPlayPause()">▶</button>
+        <button class="vp-ctl-btn" onclick="vpSkip(-10)">⏮ 10s</button>
+        <button class="vp-ctl-btn" onclick="vpSkip(10)">10s ⏭</button>
+        <span class="vp-time" id="vp-time">0:00 / 0:00</span>
+        <span class="vp-title" id="vp-title">No file</span>
+        <button class="vp-ctl-btn" onclick="vpMute()">🔊</button>
+        <input class="vp-vol" type="range" min="0" max="1" step="0.05" value="1" oninput="vpVolume(this.value)">
+        <button class="vp-ctl-btn" onclick="vpFullscreen()">⛶</button>
+      </div>
+    </div>
+  </div>`;
+}
+function initVidPlay() {
+  document.getElementById('vp-prog-wrap').addEventListener('click', vpSeek);
+}
+function loadVideoFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const screen = document.getElementById('vp-screen');
+  if (!screen) return;
+  screen.innerHTML = `<video id="vp-vid" src="${url}" style="max-width:100%;max-height:100%"></video>`;
+  const vid = document.getElementById('vp-vid');
+  const ctrl = document.getElementById('vp-controls');
+  if (ctrl) ctrl.style.display = 'block';
+  const drop = document.getElementById('vp-drop');
+  if (drop) drop.style.display = 'none';
+  const title = document.getElementById('vp-title');
+  if (title) title.textContent = file.name;
+  vid.ontimeupdate = vpUpdateProgress;
+  vid.onended = () => { document.getElementById('vp-pp').textContent = '▶'; };
+  showNotif('Video Player','Video loaded: ' + file.name,'🎬');
+}
+function vpPlayPause() { const vid = document.getElementById('vp-vid'); if (!vid) return; const btn = document.getElementById('vp-pp'); if (vid.paused) { vid.play(); btn.textContent = '⏸'; } else { vid.pause(); btn.textContent = '▶'; } }
+function vpSkip(s) { const vid = document.getElementById('vp-vid'); if (vid) vid.currentTime = Math.max(0, vid.currentTime + s); }
+function vpVolume(v) { const vid = document.getElementById('vp-vid'); if (vid) vid.volume = v; }
+function vpMute() { const vid = document.getElementById('vp-vid'); if (vid) vid.muted = !vid.muted; }
+function vpSeek(e) { const vid = document.getElementById('vp-vid'); if (!vid) return; const r = e.currentTarget.getBoundingClientRect(); vid.currentTime = ((e.clientX - r.left) / r.width) * vid.duration; }
+function vpUpdateProgress() { const vid = document.getElementById('vp-vid'); const prog = document.getElementById('vp-prog'); const time = document.getElementById('vp-time'); if (!vid||!prog||!time) return; prog.style.width = (vid.currentTime/vid.duration*100)+'%'; time.textContent = fmtTime(vid.currentTime)+' / '+fmtTime(vid.duration); }
+function vpFullscreen() { const vid = document.getElementById('vp-vid'); if (vid) vid.requestFullscreen && vid.requestFullscreen(); }
+function fmtTime(s) { if (isNaN(s)) return '0:00'; const m = Math.floor(s/60), sec = Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; }
+
+// --- TEXT EDITOR ---
+function buildEditor() {
+  const defaultText = `# Welcome to PenguinOS Text Editor
+
+This is a feature-rich text editor built into PenguinOS.
+
+## Features
+- Syntax highlighting
+- Line numbers
+- File open/save
+- Multiple file format support
+
+## Keyboard Shortcuts
+- Ctrl+N : New file
+- Ctrl+O : Open file
+- Ctrl+S : Save file
+- Ctrl+A : Select all
+- Ctrl+Z : Undo
+
+Start editing here...`;
+  return `<div class="te-wrap">
+    <div class="te-menu">
+      <div class="te-mbtn" onclick="document.getElementById('txt-file-input').click()">📂 Open</div>
+      <div class="te-mbtn" onclick="teSave()">💾 Save</div>
+      <div class="te-mbtn" onclick="teNew()">📄 New</div>
+      <div class="te-mbtn" onclick="teFind()">🔍 Find</div>
+      <div class="te-mbtn" onclick="teWordCount()">📊 Stats</div>
+    </div>
+    <div class="te-main">
+      <div class="te-lnum"><div class="te-lnum-inner" id="te-lnum">1</div></div>
+      <textarea class="te-area" id="te-area" spellcheck="false" oninput="teUpdate()">${defaultText}</textarea>
+    </div>
+    <div class="te-statusbar">
+      <span id="te-status">Ready</span>
+      <span id="te-cursor">Ln 1, Col 1</span>
+      <span>UTF-8</span>
+      <span>Plain Text</span>
+    </div>
+  </div>`;
+}
+function initEditor() { setTimeout(teUpdate, 100); }
+function teUpdate() {
+  const ta = document.getElementById('te-area');
+  if (!ta) return;
+  const lines = ta.value.split('\n');
+  const lnum = document.getElementById('te-lnum');
+  if (lnum) lnum.textContent = lines.map((_,i) => i+1).join('\n');
+  const status = document.getElementById('te-status');
+  if (status) status.textContent = `${lines.length} lines, ${ta.value.length} chars`;
+}
+function teSave() {
+  const ta = document.getElementById('te-area');
+  if (!ta) return;
+  const blob = new Blob([ta.value], {type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'document.txt'; a.click();
+  showNotif('Editor','File saved successfully','💾');
+}
+function teNew() { const ta = document.getElementById('te-area'); if (ta) { ta.value = ''; teUpdate(); } }
+function teFind() { const q = prompt('Find:'); if (q) { const ta = document.getElementById('te-area'); const i = ta.value.indexOf(q); if (i >= 0) { ta.focus(); ta.setSelectionRange(i, i+q.length); showNotif('Editor',`Found "${q}" at position ${i}`,'🔍'); } else showNotif('Editor',`"${q}" not found`,'❌'); } }
+function teWordCount() { const ta = document.getElementById('te-area'); if (!ta) return; const words = ta.value.trim().split(/\s+/).filter(Boolean).length; const chars = ta.value.length; const lines = ta.value.split('\n').length; showNotif('Editor',`${words} words, ${chars} chars, ${lines} lines`,'📊'); }
+function loadTextFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => { const ta = document.getElementById('te-area'); if (ta) { ta.value = ev.target.result; teUpdate(); showNotif('Editor','Opened: '+file.name,'📄'); } };
+  r.readAsText(file);
+}
+
+// --- SETTINGS ---
+function buildSettings() {
+  return `<div class="settings-wrap">
+    <div class="settings-nav">
+      <div class="set-nav-item active" onclick="setPage('display')"><span class="set-nav-ico">🖥️</span> Display</div>
+      <div class="set-nav-item" onclick="setPage('sound')"><span class="set-nav-ico">🔊</span> Sound</div>
+      <div class="set-nav-item" onclick="setPage('network')"><span class="set-nav-ico">📶</span> Network</div>
+      <div class="set-nav-item" onclick="setPage('appearance')"><span class="set-nav-ico">🎨</span> Appearance</div>
+      <div class="set-nav-item" onclick="setPage('privacy')"><span class="set-nav-ico">🔒</span> Privacy</div>
+      <div class="set-nav-item" onclick="setPage('power')"><span class="set-nav-ico">🔋</span> Power</div>
+      <div class="set-nav-item" onclick="setPage('system')"><span class="set-nav-ico">⚙️</span> System</div>
+    </div>
+    <div class="settings-main">
+      <div class="set-page active" id="set-display">
+        <div class="set-title">Display</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Resolution</div><div class="set-sub">1920×1080 (Recommended)</div></div><select class="set-select"><option>1920×1080</option><option>2560×1440</option><option>1280×720</option></select></div>
+          <div class="set-row"><div><div class="set-label">Refresh Rate</div><div class="set-sub">Current: 60 Hz</div></div><select class="set-select"><option>60 Hz</option><option>120 Hz</option><option>144 Hz</option></select></div>
+          <div class="set-row"><div><div class="set-label">Night Mode</div><div class="set-sub">Reduce blue light</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Brightness</div></div><input class="set-range" type="range" min="10" max="100" value="80"></div>
+          <div class="set-row"><div><div class="set-label">Scale</div></div><select class="set-select"><option>100%</option><option>125%</option><option>150%</option><option>200%</option></select></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-sound">
+        <div class="set-title">Sound</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Master Volume</div></div><input class="set-range" type="range" min="0" max="100" value="70"></div>
+          <div class="set-row"><div><div class="set-label">System Sounds</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Notifications</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Boot Sound</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-network">
+        <div class="set-title">Network</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Wi-Fi</div><div class="set-sub">Connected to: PenguinNet_5G</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Bluetooth</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">IP Address</div><div class="set-sub">192.168.1.42</div></div><span style="font-family:var(--mono);font-size:12px;color:var(--text3)">DHCP</span></div>
+          <div class="set-row"><div><div class="set-label">Firewall</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-appearance">
+        <div class="set-title">Appearance</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Theme</div></div><select class="set-select" onchange="applyTheme(this.value)"><option value="dark">Dark (Arctic)</option><option value="blue">Ocean Blue</option><option value="purple">Aurora Purple</option></select></div>
+          <div class="set-row"><div><div class="set-label">Wallpaper Style</div></div><select class="set-select"><option>Night Sky (Default)</option><option>Minimal Dark</option><option>Gradient</option></select></div>
+          <div class="set-row"><div><div class="set-label">Transparency</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Animations</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Accent Color</div></div><input type="color" value="#00b4d8" onchange="changeAccent(this.value)" style="width:40px;height:28px;border:0.5px solid var(--border2);border-radius:6px;background:none;cursor:pointer;padding:2px;"></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-privacy">
+        <div class="set-title">Privacy</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Location Services</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Camera Access</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Microphone</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-row"><div><div class="set-label">Usage Analytics</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-power">
+        <div class="set-title">Power</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">Power Mode</div></div><select class="set-select"><option>Balanced</option><option>Performance</option><option>Power Saver</option></select></div>
+          <div class="set-row"><div><div class="set-label">Screen Timeout</div></div><select class="set-select"><option>5 min</option><option>10 min</option><option>30 min</option><option>Never</option></select></div>
+          <div class="set-row"><div><div class="set-label">Sleep</div><div class="set-sub">After 30 minutes</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+      <div class="set-page" id="set-system">
+        <div class="set-title">System</div>
+        <div class="set-card">
+          <div class="set-row"><div><div class="set-label">OS Version</div></div><span style="font-family:var(--mono);font-size:12px;color:var(--text3)">2.0.1 Arctic</span></div>
+          <div class="set-row"><div><div class="set-label">Kernel</div></div><span style="font-family:var(--mono);font-size:12px;color:var(--text3)">6.1.0-penguin</span></div>
+          <div class="set-row"><div><div class="set-label">Architecture</div></div><span style="font-family:var(--mono);font-size:12px;color:var(--text3)">x86_64</span></div>
+          <div class="set-row"><div><div class="set-label">Hostname</div></div><span style="font-family:var(--mono);font-size:12px;color:var(--text3)">penguin-os</span></div>
+          <div class="set-row"><div><div class="set-label">Check for Updates</div></div><button class="fm-btn" onclick="showNotif('System','No updates available','✅')">Check Now</button></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function setPage(id) {
+  document.querySelectorAll('.set-page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.set-nav-item').forEach(el => el.classList.remove('active'));
+  const page = document.getElementById('set-' + id);
+  if (page) page.classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+function applyTheme(theme) {
+  const themes = {
+    dark: {accent:'#00b4d8', bg:'#020d1a'},
+    blue: {accent:'#0096e8', bg:'#010e20'},
+    purple: {accent:'#9b59b6', bg:'#0d0520'},
+  };
+  const t = themes[theme] || themes.dark;
+  document.documentElement.style.setProperty('--accent', t.accent);
+  document.documentElement.style.setProperty('--bg', t.bg);
+  showNotif('Settings','Theme applied: ' + theme, '🎨');
+}
+function changeAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  showNotif('Settings', 'Accent color updated', '🎨');
+}
+
+// --- ABOUT ---
+function buildAbout() {
+  return `<div class="about-wrap">
+    <div class="about-penguin">🐧</div>
+    <div class="about-name"><span>Penguin</span>OS</div>
+    <div class="about-ver">VERSION 2.0.1 — ARCTIC EDITION</div>
+    <div class="about-desc">A beautiful, fast, and modern operating system built with love. Inspired by the penguin — always cool, always reliable.</div>
+    <div class="about-stats">
+      <div class="about-stat"><div class="about-stat-val">8</div><div class="about-stat-lbl">Apps</div></div>
+      <div class="about-stat"><div class="about-stat-val">6.1</div><div class="about-stat-lbl">Kernel</div></div>
+      <div class="about-stat"><div class="about-stat-val">16GB</div><div class="about-stat-lbl">RAM</div></div>
+      <div class="about-stat"><div class="about-stat-val">64bit</div><div class="about-stat-lbl">Arch</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:16px;">Built by: penguin@penguin-os | License: Open Source</div>
+    <button class="about-btn" onclick="showNotif('About','PenguinOS Arctic Edition — Running perfectly!','🐧')">System Check</button>
+  </div>`;
+}
+
+// --- CLOCK ---
+let clockInterval = null;
+function buildClock() {
+  return `<div class="clock-wrap">
+    <div class="clock-time" id="cw-time">--:--<span class="clock-secs" id="cw-secs">--</span></div>
+    <div class="clock-date" id="cw-date">Loading...</div>
+  </div>`;
+}
+function startClock() {
+  if (clockInterval) clearInterval(clockInterval);
+  function tick() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    const t = document.getElementById('cw-time');
+    const sec = document.getElementById('cw-secs');
+    const d = document.getElementById('cw-date');
+    if (t) t.childNodes[0].textContent = h + ':' + m;
+    if (sec) sec.textContent = ':' + s;
+    if (d) d.textContent = now.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  }
+  tick();
+  clockInterval = setInterval(tick, 1000);
+}
+
+// ============================================================
+// TASKBAR
+// ============================================================
+function updateTaskbar() {
+  const apps = document.getElementById('tb-apps');
+  apps.innerHTML = '';
+  Object.keys(windows).forEach(id => {
+    const def = appDefs[id];
+    if (!def) return;
+    const el = document.createElement('div');
+    el.className = 'tb-app' + (activeWin === id ? ' active-win' : '');
+    el.innerHTML = `<span class="tb-ico">${def.ico}</span><span class="tb-title">${def.title}</span>`;
+    el.onclick = () => {
+      if (windows[id].minimized) { windows[id].minimized = false; document.getElementById('win-'+id).classList.remove('minimized'); focusWin(id); }
+      else if (activeWin === id) minWin(id);
+      else focusWin(id);
+    };
+    apps.appendChild(el);
+  });
+}
+
+// Clock tick for taskbar
+function updateTBClock() {
+  const el = document.getElementById('tb-clock');
+  if (!el) return;
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  el.innerHTML = `${h}:${m}<br><span style="font-size:10px;color:var(--text3)">${days[now.getDay()]} ${now.getDate()}</span>`;
+}
+setInterval(updateTBClock, 5000);
+
+// ============================================================
+// START MENU
+// ============================================================
+let startOpen = false;
+function toggleStartMenu() {
+  startOpen = !startOpen;
+  document.getElementById('start-menu').style.display = startOpen ? 'block' : 'none';
+}
+function filterApps(q) {
+  const grid = document.getElementById('sm-apps-grid');
+  grid.querySelectorAll('.sm-app').forEach(el => {
+    const name = el.querySelector('.lbl').textContent.toLowerCase();
+    el.style.display = name.includes(q.toLowerCase()) ? 'flex' : 'none';
+  });
+}
+
+// ============================================================
+// CONTEXT MENU
+// ============================================================
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest('.window') || e.target.closest('#taskbar') || e.target.closest('#start-menu')) return;
+  e.preventDefault();
+  const menu = document.getElementById('ctx-menu');
+  menu.style.display = 'block';
+  let x = e.clientX, y = e.clientY;
+  if (x + 200 > window.innerWidth) x = window.innerWidth - 205;
+  if (y + 260 > window.innerHeight) y = window.innerHeight - 265;
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+});
+function closeCtx() { document.getElementById('ctx-menu').style.display = 'none'; }
+document.addEventListener('click', () => { closeCtx(); if (startOpen && !event.target.closest('#start-menu') && !event.target.closest('#tb-start')) { startOpen=false; document.getElementById('start-menu').style.display='none'; } });
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function showNotif(title, msg, ico = '🐧') {
+  const area = document.getElementById('notif-area');
+  const el = document.createElement('div');
+  el.className = 'notif';
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:16px">${ico}</span><div class="notif-title">${title}</div></div><div class="notif-msg">${msg}</div>`;
+  area.appendChild(el);
+  el.addEventListener('click', () => el.remove());
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(100%)'; el.style.transition='all 0.3s'; setTimeout(()=>el.remove(), 300); }, 4000);
+}
+
+// ============================================================
+// SYSTEM ACTIONS
+// ============================================================
+function lockScreen() {
+  document.body.style.filter = 'blur(8px)';
+  const pass = prompt('PenguinOS — Enter password to unlock:');
+  if (pass !== null) { document.body.style.filter = ''; showNotif('System','Welcome back!','🔓'); }
+  else document.body.style.filter = '';
+}
+function restartOS() {
+  if (confirm('Restart PenguinOS?')) {
+    document.getElementById('boot').style.display = 'flex';
+    document.getElementById('boot').classList.remove('fade');
+    document.getElementById('boot').style.opacity = '1';
+    bootProgress = 0;
+    bar.style.width = '0';
+    Object.keys(windows).forEach(id => closeWin(id));
+    setTimeout(bootTick, 600);
+  }
+}
+function powerOff() {
+  if (confirm('Power off PenguinOS?')) {
+    document.body.style.transition = 'opacity 1.5s';
+    document.body.style.opacity = '0';
+    setTimeout(() => { document.body.innerHTML = '<div style="background:#000;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;font-family:Share Tech Mono,monospace;color:#1a1a1a;font-size:14px">System powered off. Refresh to restart.</div>'; document.body.style.opacity='1'; }, 1500);
+  }
+}
+function changeWallpaper() { showNotif('Wallpaper','Wallpaper style changed!','🎨'); }
+
+// ============================================================
+// INIT OS
+// ============================================================
+function initOS() {
+  updateTBClock();
+  // Desktop drag select (stub)
+  document.getElementById('desktop').addEventListener('mousedown', e => {
+    if (e.target === e.currentTarget || e.target.id === 'desktop-icons') { /* future: selection box */ }
+  });
+}
+</script>
+</body>
+</html>
