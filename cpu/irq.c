@@ -13,27 +13,36 @@ static irq_handler_t irq_handlers[16];
 
 static void pic_remap(void)
 {
+    /* Save existing IRQ masks (BIOS/GRUB usually leaves only the lines
+     * we actually want enabled). */
     uint8_t m1 = inb(PIC1_DATA);
     uint8_t m2 = inb(PIC2_DATA);
 
-    outb(PIC1_CMD,  0x11); io_wait();   
+    /* ICW1: start initialization sequence (cascade, ICW4 needed) */
+    outb(PIC1_CMD,  0x11); io_wait();
     outb(PIC2_CMD,  0x11); io_wait();
-    outb(PIC1_DATA, 0x20); io_wait();  
-    outb(PIC2_DATA, 0x28); io_wait();   
-    outb(PIC1_DATA, 0x04); io_wait();   
-    outb(PIC2_DATA, 0x02); io_wait();   
-    outb(PIC1_DATA, 0x01); io_wait();   
+    /* ICW2: vector offsets - master IRQ0..7 -> 0x20..0x27, slave IRQ8..15 -> 0x28..0x2F */
+    outb(PIC1_DATA, 0x20); io_wait();
+    outb(PIC2_DATA, 0x28); io_wait();
+    /* ICW3: tell master that slave PIC is at IRQ2 (0000 0100); tell slave its cascade id (0000 0010) */
+    outb(PIC1_DATA, 0x04); io_wait();
+    outb(PIC2_DATA, 0x02); io_wait();
+    /* ICW4: 8086/88 mode */
+    outb(PIC1_DATA, 0x01); io_wait();
     outb(PIC2_DATA, 0x01); io_wait();
 
-
+    /* Restore the previously saved masks. */
     outb(PIC1_DATA, m1);
     outb(PIC2_DATA, m2);
 }
 
 void irq_init(void)
 {
-    /* Temporarily disable PIC remap for debugging */
-    /* pic_remap(); */
+    /* Remap the PIC so hardware IRQs land on IDT vectors 32..47 instead of
+     * the CPU exception range 0x08..0x0F + 0x70..0x77. Without this, the
+     * very first timer tick after `sti` is dispatched as a #DF and the
+     * machine resets - giving a black screen on VirtualBox. */
+    pic_remap();
 
     idt_set_gate(32, (uint64_t)irq0,  0x08, 0x8E);
     idt_set_gate(33, (uint64_t)irq1,  0x08, 0x8E);

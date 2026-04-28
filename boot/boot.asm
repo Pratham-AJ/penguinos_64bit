@@ -140,7 +140,10 @@ enable_a20:
     out 0x64, al
 
     call a20_wait_input
-    sti
+    ; Leave interrupts disabled here. The kernel will enable them once the
+    ; IDT and PIC are fully initialised. Re-enabling early can cause IRQs to
+    ; fire before the IDT/PIC are ready, which triple-faults to a reset and
+    ; leaves the screen black on hypervisors like VirtualBox.
     ret
 
 a20_wait_input:

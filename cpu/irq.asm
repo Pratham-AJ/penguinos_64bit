@@ -58,9 +58,15 @@ irq_common_stub:
     mov fs, ax
     mov gs, ax
 
+    ; Stack layout at this point (lower address first):
+    ;   [rsp + 0*8 .. 13*8] : 14 saved general-purpose regs (rbx..r15)
+    ;   [rsp + 14*8 .. 15*8]: saved ds, es
+    ;   [rsp + 16*8]        : IRQ number    (pushed by IRQ macro)
+    ;   [rsp + 17*8]        : dummy err 0   (pushed by IRQ macro)
+    ;   [rsp + 18*8 ..]     : CPU iret frame (rip, cs, rflags, rsp, ss)
     ; IRQ handler in System V AMD64 calling convention:
-    ; rdi = interrupt_number (already on stack at [rsp + 16*8 + 2*8])
-    mov rdi, [rsp + 16*8 + 2*8]     ; Get IRQ number
+    ;   rdi = irq_number, rsi = saved-register frame
+    mov rdi, [rsp + 16*8]            ; Get IRQ number
     mov rsi, rsp                     ; Pass stack pointer
     call irq_handler
 

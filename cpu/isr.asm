@@ -84,11 +84,17 @@ isr_common_stub:
     mov fs, ax
     mov gs, ax
 
+    ; Stack layout at this point (lower address first):
+    ;   [rsp + 0*8 .. 13*8] : 14 saved general-purpose regs (rbx..r15)
+    ;   [rsp + 14*8 .. 15*8]: saved ds, es
+    ;   [rsp + 16*8]        : interrupt number (pushed by ISR macro)
+    ;   [rsp + 17*8]        : error code (CPU-pushed for vectors with err code,
+    ;                          dummy 0 pushed by ISR_NOERRCODE otherwise)
+    ;   [rsp + 18*8 ..]     : CPU iret frame (rip, cs, rflags, rsp, ss)
     ; ISR handler in System V AMD64 calling convention:
-    ; rdi = interrupt_number (on stack at [rsp + 16*8 + 2*8])
-    ; rsi = error_code (on stack at [rsp + 16*8 + 2*8 + 8])
-    mov rdi, [rsp + 16*8 + 2*8]     ; Get interrupt number
-    mov rsi, [rsp + 16*8 + 2*8 + 8] ; Get error code
+    ;   rdi = interrupt_number, rsi = error_code, rdx = saved-register frame
+    mov rdi, [rsp + 16*8]            ; Get interrupt number
+    mov rsi, [rsp + 17*8]            ; Get error code
     mov rdx, rsp                     ; Pass stack pointer
     call isr_handler
 
